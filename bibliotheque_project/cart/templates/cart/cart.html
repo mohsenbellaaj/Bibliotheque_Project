@@ -1,0 +1,174 @@
+{% extends 'catalogue/public_base.html' %}
+
+{% block title %}Panier - Ma Bibliothèque{% endblock %}
+
+{% block content %}
+<style>
+.product-list {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    list-style: none;
+    padding: 0;
+}
+
+.product-item {
+    flex: 1;
+    margin: 10px;
+    border: 1px solid #ccc;
+    padding: 10px;
+    text-align: center;
+}
+
+.changeQty-button {
+    margin-top: 10px;
+    background-color: rgb(255, 115, 0);
+    color: #fff;
+    text-decoration: none;
+    padding: 5px 10px;
+    border-radius: 5px;
+}
+
+.messages {
+    color: rgb(243, 18, 18);
+    font-weight: bold;
+}
+
+.prix-barre {
+    text-decoration: line-through;
+    color: #999;
+    font-size: 0.9em;
+}
+
+.prix-remise {
+    color: red;
+    font-weight: bold;
+}
+
+.badge-remise {
+    background-color: red;
+    color: white;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.8em;
+}
+</style>
+
+<h1>Votre Panier</h1>
+
+<!-- messages -->
+{% if messages %}
+<div class="messages">
+    {% for message in messages %}
+        <p class="{{ message.tags }}">{{ message }}</p>
+    {% endfor %}
+</div>
+{% endif %}
+
+<div class="product-list">
+
+{% for item in cart_items %}
+    <div class="product-item">
+
+        {% if item.livre.couverture %}
+            <p>
+                <img src="{{ item.livre.couverture.url }}" width="70" height="70" alt="couverture"/>
+            </p>
+        {% endif %}
+
+        <p>
+            {{ item.livre.titre }}
+
+            <a class="changeQty-button" href="{% url 'cart:sub_qty' item.livre.id %}">-</a>
+
+            ({{ item.quantity }})
+
+            <a class="changeQty-button" href="{% url 'cart:add_qty' item.livre.id %}">+</a>
+        </p>
+
+        <p>
+            {% if item.livre.pricing.is_on_sale %}
+                <span class="prix-barre">{{ item.livre.pricing.base_price }} TND</span>
+                <span class="prix-remise">{{ item.livre.pricing.final_price }} TND</span>
+                <span class="badge-remise">-{{ item.livre.pricing.discount_percent }}%</span>
+            {% else %}
+                Prix: {{ item.unit_price }} TND
+            {% endif %}
+        </p>
+
+        <p>Sous-total: <strong>{{ item.subtotal }} TND</strong></p>
+
+        <a href="{% url 'cart:remove_from_cart' item.id %}" class="btn btn-danger">
+            Supprimer
+        </a>
+
+    </div>
+
+{% empty %}
+    <p>Votre panier est vide.</p>
+{% endfor %}
+
+</div>
+
+<p><strong>Total : {{ total_price }} TND</strong></p>
+
+<a href="{% url 'cart:product_list' %}" class="btn btn-primary">
+    Continuer la navigation
+</a>
+OR <button id="checkout-button" class="btn btn-success">Checkout</button>
+
+<script src="https://js.stripe.com/v3/"></script>
+<script>
+document.getElementById("checkout-button").addEventListener("click", async () => {
+    // Désactiver le bouton pendant la requête
+    const button = document.getElementById("checkout-button");
+    button.disabled = true;
+    button.textContent = "Traitement...";
+    
+    try {
+        const response = await fetch("/payments/create-checkout-session/", {
+            method: "POST",
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}',
+                'Content-Type': 'application/json'
+            },
+            credentials: "same-origin"
+        });
+
+        if (!response.ok) {
+            const text = await response.text();
+            console.error("Erreur serveur:", text);
+            alert("Erreur serveur: " + text);
+            button.disabled = false;
+            button.textContent = "Checkout";
+            return;
+        }
+
+        const data = await response.json();
+        console.log("Réponse du serveur:", data);
+
+        if (data.error) {
+            alert("Erreur: " + data.error);
+            button.disabled = false;
+            button.textContent = "Checkout";
+            return;
+        }
+
+        // Redirection vers Stripe Checkout
+        if (data.url) {
+            window.location.href = data.url;
+        } else {
+            alert("Erreur: URL de session manquante");
+            button.disabled = false;
+            button.textContent = "Checkout";
+        }
+
+    } catch (error) {
+        console.error("Erreur:", error);
+        alert("Erreur checkout: " + error.message);
+        button.disabled = false;
+        button.textContent = "Checkout";
+    }
+});
+</script>
+{% endblock %}

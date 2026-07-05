@@ -1,0 +1,73 @@
+{% extends 'catalogue/public_base.html' %}
+
+{% block title %}Accueil - Ma Bibliothèque{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<div class="card hero">
+    <h1>Bienvenue dans votre bibliothèque</h1>
+    <p>Découvrez notre collection de {{ stats.total_livres }} livres</p>
+</div>
+
+<!-- Statistiques -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <span class="number">{{ stats.total_livres }}</span>
+        <span class="label">Livres</span>
+    </div>
+    <div class="stat-card">
+        <span class="number">{{ stats.total_categories }}</span>
+        <span class="label">Catégories</span>
+    </div>
+    <div class="stat-card">
+        <span class="number">{{ stats.total_pages|floatformat:0 }}</span>
+        <span class="label">Pages au total</span>
+    </div>
+</div>
+
+<!-- Catégories -->
+<div class="card">
+    <h2>Explorer par catégorie</h2>
+    <div class="categories-list">
+        {% for categorie in categories %}
+            <a class="badge" href="#">
+                {{ categorie.nom }} ({{ categorie.nb_livres }})
+            </a>
+        {% empty %}
+            <p>Aucune catégorie pour le moment.</p>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Nouveautés -->
+<div class="card">
+    <h2>Derniers ajouts</h2>
+    <div class="livre-grid">
+        {% for livre in nouveautes %}
+            <div class="livre-card">
+                {% if livre.couverture %}
+                    <img src="{{ livre.couverture.url }}" alt="{{ livre.titre }}">
+                {% else %}
+                    <div class="livre-placeholder">
+                        {{ livre.titre|slice:":1" }}
+                    </div>
+                {% endif %}
+                <div class="livre-card-content">
+                    <h3>{{ livre.titre }}</h3>
+                    <div class="meta">
+                        {{ livre.auteur }}<br>
+                        <span class="badge">
+                            {{ livre.categorie.nom|default:"Non classé" }}
+                        </span>
+                    </div>
+                    <p class="resume">
+                        {{ livre.resume|truncatewords:30 }}
+                    </p>
+                </div>
+            </div>
+        {% empty %}
+            <p>Aucun livre n'a encore été ajouté.</p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
